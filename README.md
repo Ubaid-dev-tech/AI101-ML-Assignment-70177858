@@ -1,20 +1,20 @@
 # AI-101: Machine Learning Assignment — Three Data Modalities
 
-**Student Name:** Ubaid Ullah  
-**Roll No.:** 70177858  
-**Course:** Introduction to Artificial Intelligence (AI-101) — Fall 2026  
-**Instructor:** Dr. Muhammad Awais  
-**Department:** Department of Intelligent Systems, The University of Lahore  
+| Field | Details |
+| :--- | :--- |
+| **Student Name** | Ubaid Ullah |
+| **Roll No.** | 70177858 |
+| **Course** | Introduction to Artificial Intelligence (AI-101) — Fall 2026 |
+| **Instructor** | Dr. Muhammad Awais |
+| **Department** | Department of Intelligent Systems, The University of Lahore |
 
 ---
 
-## Graded Tasks Attempted
+## Tasks
 
-| Pool | Task ID | Task Title | Status | Notebook | Report |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Pool A (Numerical)** | **A1** | Breast Cancer Diagnosis from Cell-Nucleus Measurements | Completed | [A1_notebook.ipynb](A1_Breast_Cancer/A1_notebook.ipynb) | [70177858_A1_Report.pdf](A1_Breast_Cancer/report/70177858_A1_Report.pdf) |
-| **Pool B (Mixed)** | *TBD* | *Upcoming* | Pending | — | — |
-| **Pool C (Seq2Seq)** | *TBD* | *Upcoming* | Pending | — | — |
+| Pool | Task ID | Task Title | Notebook | Report |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pool A (Numerical)** | **A1** | Breast Cancer Diagnosis from Cell-Nucleus Measurements | [A1_notebook.ipynb](A1_Breast_Cancer/A1_notebook.ipynb) | [70177858_A1_Report.pdf](A1_Breast_Cancer/report/70177858_A1_Report.pdf) |
 
 ---
 
