@@ -22,8 +22,8 @@
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/Ubaid-dev-tech/AI101-ML-Assignment-7017785.git
-   cd AI101-ML-Assignment-7017785
+   git clone https://github.com/Ubaid-dev-tech/AI101-ML-Assignment-70177858.git
+   cd AI101-ML-Assignment-70177858
    ```
 2. Install dependencies:
    ```bash
