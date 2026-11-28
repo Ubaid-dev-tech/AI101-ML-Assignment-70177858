@@ -1,0 +1,30 @@
+# Datasets & large files
+breast+cancer+wisconsin+diagnostic/
+*/data/*
+!*/data/README.md
+*.csv
+*.data
+*.names
+*.zip
+
+# Large model checkpoints (> 50 MB)
+*.pt
+*.pth
+*.h5
+*.pkl
+*.joblib
+
+# Python & Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# Assignment instruction PDFs (local reference only)
+Assignment_ML_Three_Data_Modalities.pdf
+Report_Template_Two_Column.pdf
+
+# OS files
+.DS_Store
+Thumbs.db
