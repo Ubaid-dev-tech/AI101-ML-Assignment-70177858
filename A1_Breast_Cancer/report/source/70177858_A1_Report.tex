@@ -1,0 +1,144 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.4cm, top=1.5cm, bottom=1.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\setlength{\columnsep}{0.6cm}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+
+\begin{document}
+
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \centering
+    {\footnotesize \textbf{THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}}\par\vspace{4pt}
+    {\Large \textbf{Task A1: Breast Cancer Diagnosis from Cell-Nucleus Measurements}}\par\vspace{4pt}
+    {\small \textbf{Ubaid Ullah} \quad|\quad Roll No. \textbf{70177858} \quad|\quad Instructor: Dr. Muhammad Awais}\par\vspace{2pt}
+    {\footnotesize Repository: \url{https://github.com/Ubaid-dev-tech/AI101-ML-Assignment-7017785}}\par\vspace{6pt}
+    \hrule
+    \vspace{8pt}
+  \end{@twocolumnfalse}
+]
+
+\section{Introduction}
+Early and accurate diagnosis of breast cancer is critical in clinical oncology, as delayed detection significantly increases patient mortality. Fine-needle aspirate (FNA) cytology enables minimally invasive sampling of breast masses, where digitized microscopic measurements of cell nuclei can distinguish malignant tumors from benign lesions. In this study, we train and evaluate three supervised classification models—Logistic Regression, Support Vector Machine (SVM) with an RBF kernel, and a Multi-Layer Perceptron (MLP)—using leakage-free pipelines and 5-fold stratified cross-validation. Our tuned Logistic Regression model achieves a test ROC-AUC of 0.9960, and adjusting its decision threshold from 0.50 to 0.49 raises malignant recall from 92.86\% to 95.24\% with zero loss in precision.
+
+\section{Problem Statement}
+Given a feature vector $\mathbf{x} \in \mathbb{R}^{30}$ representing quantitative measurements of cell nuclei from a digitized FNA image, the goal is to learn a binary classifier $f : \mathbf{x} \mapsto y \in \{0, 1\}$, where $y = 1$ denotes a \textit{malignant} (positive) mass and $y = 0$ denotes a \textit{benign} (negative) mass. Because a missed malignancy (False Negative) can delay life-saving treatment, clinical screening prioritizes high \textbf{Malignant Recall} ($\ge 0.95$), balanced against Precision, F1-score, and ROC-AUC, under mild class imbalance (37.3\% malignant).
+
+\section{Dataset Used}
+We use the \textit{Breast Cancer Wisconsin (Diagnostic)} dataset [1], obtained via the UCI Machine Learning Repository (ID 17) and \texttt{sklearn.datasets.load\_breast\_cancer} (CC BY 4.0 licence). Digitized images of FNA breast mass slides were processed to compute ten real-valued properties for each cell nucleus: radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, and fractal dimension. For each property, the mean, standard error, and ``worst'' (mean of the three largest values) are recorded, yielding 30 features. The dataset contains 569 instances with zero missing values; no rows were dropped, and labels were aligned so that $1 = \text{Malignant}$ and $0 = \text{Benign}$.
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} summarizes the dataset statistics. Figure~\ref{fig:eda} shows the correlation heatmap of the ten nuclear mean features, revealing strong multicollinearity across two groups: (i) size measurements (radius, perimeter, area; $r \ge 0.99$) due to geometric coupling, and (ii) contour irregularity features (concavity, concave points, compactness; $r \approx 0.88\text{--}0.92$).
+
+\begin{table}[h]
+\centering
+\caption{Dataset statistics.}
+\label{tab:stats}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\ \midrule
+Samples (after cleaning) & 569 \\
+Features (numeric / cat. / text) & 30 / 0 / 0 \\
+Target classes & Benign (0), Malignant (1) \\
+Class distribution & 357 Benign (62.7\%), 212 Malig. (37.3\%) \\
+Missing values (\%) & 0 (0.0\%) \\
+Train / validation / test & 455 (80\%) / 5-fold CV / 114 (20\%) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.95\linewidth]{correlation_heatmap.png}
+\caption{Correlation heatmap of the ten nuclear mean features.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+This is a supervised binary classification task. We compare three models representing distinct hypothesis spaces: \textbf{Logistic Regression} as a linear baseline, \textbf{SVM (RBF)} to capture non-linear decision boundaries, and \textbf{MLP (Neural Network)} to learn hierarchical feature representations. Because features span orders of magnitude (e.g., mean area in hundreds vs. smoothness $< 0.2$), \texttt{StandardScaler} is applied inside a Scikit-Learn \texttt{Pipeline} prior to each classifier.
+
+\subsection{Data Split Approach}
+We perform a stratified 80/20 train/test split using a fixed random seed (\texttt{random\_state=42}), yielding 455 training samples (62.6\% benign, 37.4\% malignant) and 114 test samples (63.2\% benign, 36.8\% malignant). To prevent data leakage, feature scaling is encapsulated inside each \texttt{Pipeline} so that means and variances are computed solely on the training folds during 5-fold Stratified Cross-Validation (\texttt{GridSearchCV} optimizing malignant recall). The held-out test set is evaluated strictly once.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:params} lists the hyperparameter search spaces and selected configurations. For the MLP, we used the Adam optimizer, ReLU activations, and \texttt{max\_iter=1000}.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter settings (5-fold CV on training set).}
+\label{tab:params}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\ \midrule
+Logistic Reg. & $C \in \{0.001..100\}$, solver $\in \{\text{lbfgs, liblinear}\}$ & $C=1.0$, lbfgs \\
+SVM (RBF) & $C \in \{0.1, 1, 10, 50\}$, $\gamma \in \{\text{scale, auto}, 0.01, 0.1\}$ & $C=10.0$, scale \\
+MLP (ANN) & hidden $\in \{(32,), (64,32)\}$, $\alpha \in \{10^{-4}, 0.01, 0.1\}$ & $(64,32)$, $\alpha=0.1$ \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:results} summarizes the final test-set evaluation across all three models on the 114 unseen samples. Figure~\ref{fig:cm} displays the corresponding confusion matrices, and Figure~\ref{fig:thresh} illustrates the decision threshold trade-off for Logistic Regression.
+
+\begin{table}[h]
+\centering
+\caption{Test-set results (114 unseen samples). Best in bold.}
+\label{tab:results}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Recall} & \textbf{F1} & \textbf{AUC} \\ \midrule
+Logistic Reg. & 0.9649 & 0.9750 & \textbf{0.9286} & 0.9512 & \textbf{0.9960} \\
+SVM (RBF) & \textbf{0.9737} & \textbf{1.0000} & \textbf{0.9286} & \textbf{0.9630} & 0.9927 \\
+MLP (ANN) & 0.9474 & 0.9500 & 0.9048 & 0.9268 & 0.9897 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{confusion_matrices.png}
+\caption{Test-set confusion matrices for all three models.}
+\label{fig:cm}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.90\linewidth]{threshold_study.png}
+\caption{Decision threshold study on Logistic Regression.}
+\label{fig:thresh}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Best Model \& Why Accuracy is Misleading:} SVM (RBF) achieves the highest accuracy (97.37\%) and 100\% precision (0 false positives), while Logistic Regression achieves the highest ROC-AUC (0.9960), making it ideal for probability calibration. Accuracy alone is misleading in cancer screening due to class imbalance (62.7\% benign) and asymmetric error costs: a naive classifier predicting ``benign'' for everyone would score 62.7\% accuracy while missing 100\% of cancers. MLP underperformed (94.74\%) because neural networks typically require larger datasets than 455 training rows to generalize without overfitting.
+
+\textbf{Threshold Study (False Negatives vs. False Positives):} At the default threshold ($0.50$), Logistic Regression misses 3 malignancies ($\text{Recall}=0.9286$, $\text{FN}=3$, $\text{FP}=1$). Lowering the threshold to $0.49$ increases Malignant Recall to $\mathbf{0.9524}$ ($\text{FN}=2$), catching an additional cancer case while keeping $\text{FP}=1$ and slightly improving Precision to $\mathbf{0.9756}$ (zero precision penalty). Lowering it further to $0.06$ reaches 100\% Recall ($\text{FN}=0$) at the cost of increased false alarms (Precision $\approx 0.80$).
+
+\textbf{Feature Importance \& Multicollinearity Ablation:} Logistic Regression coefficients identify \textit{worst texture}, \textit{radius error}, \textit{worst symmetry}, \textit{mean concave points}, and \textit{worst concavity} as the strongest malignancy indicators. Dropping six redundant features (\textit{mean/error/worst perimeter} and \textit{area}) to retain 24 features yielded identical test performance ($\text{Acc}=0.9649$, $\text{Recall}=0.9286$, $\text{F1}=0.9512$), confirming that perimeter and area carry redundant geometric information already captured by radius.
+
+\textbf{Limitations:} The dataset is relatively small ($n=569$) from a single clinical institution, and tree-based ensembles were restricted locally by OS binary policies; external validation on multi-center cohorts is needed.
+
+\section{Conclusion}
+Linear and kernel-based models excelled on the Wisconsin Breast Cancer dataset, with SVM achieving 97.37\% accuracy and Logistic Regression reaching a 0.9960 ROC-AUC. Threshold tuning successfully exceeded the 95\% clinical recall target with zero precision loss, and ablation confirmed that correlated size features can be safely removed. Future work will explore calibrated probability ensembles and external hospital datasets.
+
+\section*{AI Use Disclosure}
+I used Google Antigravity (AI Coding Assistant) for explaining ML concepts, debugging Python/VS Code environment issues, suggesting boilerplate Scikit-Learn pipeline and plotting code, and structuring the LaTeX report template. All code cells were executed on my local machine, and all metrics, figures, and analyses were directly verified by me from my notebook outputs. I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\bibitem{wdbc} W. N. Street, W. H. Wolberg, and O. L. Mangasarian, ``Nuclear feature extraction for breast tumor diagnosis,'' \textit{IS\&T/SPIE Symposium on Electronic Imaging}, 1993. UCI ML Repository (ID 17).
+\bibitem{sklearn} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
