@@ -15,6 +15,7 @@
 | Pool | Task ID | Task Title | Notebook | Report |
 | :--- | :--- | :--- | :--- | :--- |
 | **Pool A (Numerical)** | **A1** | Breast Cancer Diagnosis from Cell-Nucleus Measurements | [A1_notebook.ipynb](A1_Breast_Cancer/A1_notebook.ipynb) | [70177858_A1_Report.pdf](A1_Breast_Cancer/report/70177858_A1_Report.pdf) |
+| **Pool B (Mixed)** | **B3** | Predicting Star Ratings of E-Commerce Clothing Reviews | [B3_notebook.ipynb](B3_Women's_Clothing_Reviews/B3_notebook.ipynb) | [70177858_B3_Report.pdf](B3_Women's_Clothing_Reviews/report/70177858_B3_Report.pdf) |
 
 ---
 
