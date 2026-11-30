@@ -1,0 +1,159 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.4cm, top=1.45cm, bottom=1.45cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\setlength{\columnsep}{0.55cm}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt}{2pt}
+
+\begin{document}
+
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \centering
+    {\footnotesize \textbf{THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}}\par\vspace{4pt}
+    {\Large \textbf{Task B3: Predicting Star Ratings of E-Commerce Clothing Reviews}}\par\vspace{4pt}
+    {\small \textbf{Ubaid Ullah} \quad|\quad Roll No. \textbf{70177858} \quad|\quad Instructor: Dr. Muhammad Awais}\par\vspace{2pt}
+    {\footnotesize Repository: \url{https://github.com/Ubaid-dev-tech/AI101-ML-Assignment-70177858}}\par\vspace{6pt}
+    \hrule
+    \vspace{7pt}
+  \end{@twocolumnfalse}
+]
+
+\section{Introduction}
+Customer reviews on e-commerce platforms provide rich feedback on product fit, fabric quality, and sizing, yet star ratings are often missing or inconsistent across buyers. Automatically predicting ratings from mixed text and metadata helps retailers flag dissatisfied buyers early and summarize sentiment at scale. We compare Multinomial Logistic Regression, Linear SVM, and a Multi-Layer Perceptron (MLP) on 22,641 cleaned clothing reviews using a leakage-free \texttt{ColumnTransformer} pipeline. Balanced Logistic Regression ($C=2.0$) achieves the highest 5-class Macro-F1 of 0.4797 (Ordinal MAE 0.4601 stars), while re-framing into 3 sentiment classes boosts Accuracy from 62.50\% to 81.10\% and Macro-F1 to 0.6296.
+
+\section{Problem Statement}
+Given a mixed feature vector $\mathbf{x}$ comprising a free-text review alongside numerical and categorical metadata, the task is supervised multi-class (ordinal) classification $f : \mathbf{x} \mapsto y \in \{1, 2, 3, 4, 5\}$ predicting the customer's star rating. Success is measured primarily by \textbf{Macro-F1} to handle severe skew toward 5-star reviews (55.4\%), alongside Accuracy, Weighted-F1, per-class recall, and Ordinal MAE ($\text{mean }|\hat{y}-y|$). \textbf{Leakage constraint:} \texttt{Recommended IND} is strictly excluded because customers submit it simultaneously with their star rating.
+
+\section{Dataset Used}
+We use the \textit{Women's E-Commerce Clothing Reviews} dataset [1] from Kaggle (CC0 public domain). The raw file contains 23,486 reviews across 10 columns, including \texttt{Title}, \texttt{Review Text}, \texttt{Age}, \texttt{Positive Feedback Count}, and product hierarchy (\texttt{Division}, \texttt{Department}, \texttt{Class}). Dropping 845 rows with empty \texttt{Review Text} leaves 22,641 clean samples; missing titles were filled with empty strings and concatenated with \texttt{Review Text}. Thirteen missing category entries were imputed inside the training pipeline.
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} summarizes the cleaned dataset and text statistics, and Figure~\ref{fig:eda} illustrates the rating skew, review length per rating, age distribution, and department averages.
+
+\begin{table}[h]
+\centering
+\caption{Dataset and text statistics (after cleaning).}
+\label{tab:stats}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\ \midrule
+Samples (after cleaning) & 22,641 (845 empty reviews dropped) \\
+Features (num / cat / text) & 3 / 3 / 1 (\texttt{full\_text}) \\
+Target classes & Ratings 1--5 (1: 821, 2: 1,549, 3: 2,823, 4: 4,908, 5: 12,540) \\
+Mean word count (med. / max) & 63.4 words (median 57.0, max 123) \\
+TF-IDF vocabulary size & 15,000 unigrams + bigrams \\
+Train / validation / test & 15,848 (70\%) / 3,396 (15\%) / 3,397 (15\%) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\linewidth]{eda_overview.png}
+\caption{EDA: rating counts, word count per rating, age, and department means.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We compare three supervised multi-class classifiers: \textbf{Multinomial Logistic Regression}, \textbf{Linear SVM (\texttt{LinearSVC})}, and an \textbf{MLP Neural Network}, both with and without \texttt{class\_weight="balanced"}. Features are processed via a \texttt{ColumnTransformer}: numeric columns (\texttt{Age}, $\log(1+\text{Positive Feedback Count})$, \texttt{review\_length}) use median imputation and \texttt{StandardScaler}; categorical columns use most-frequent imputation and \texttt{OneHotEncoder}; and \texttt{full\_text} uses \texttt{TfidfVectorizer} (15k features, 1--2 grams, sublinear TF).
+
+\subsection{Data Split Approach}
+We apply a stratified 70/15/15 split (\texttt{random\_state=42}) yielding 15,848 train, 3,396 validation, and 3,397 test samples. All imputers, scalers, encoders, and TF-IDF vocabularies are fitted strictly on the training set inside \texttt{Pipeline}. Hyperparameters are tuned on the validation set, and the test set is evaluated once.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:params} lists the hyperparameter search spaces and validation-selected configurations.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter search space and selected values.}
+\label{tab:params}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\ \midrule
+LogReg (Balanced) & $C \in \{0.1, 0.5, 1.0, 2.0\}$ & $C=2.0$, \texttt{max\_iter=1000} \\
+LinearSVC (Balanced) & $C \in \{0.1, 0.5, 1.0, 2.0\}$ & $C=0.1$ \\
+MLP (Neural Net) & hidden=(64,), early\_stopping & \texttt{max\_iter=20}, Adam \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:results} compares all models on the 3,397 test samples, and Table~\ref{tab:ablation} presents the mandatory ablation study. Figure~\ref{fig:cm5} shows the 5$\times$5 confusion matrix for the winning model, and Figure~\ref{fig:ablation} visualizes the ablation Macro-F1 scores.
+
+\begin{table}[h]
+\centering
+\caption{Test-set results (3,397 samples). Best in bold.}
+\label{tab:results}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{Macro-F1} & \textbf{W-F1} & \textbf{MAE} \\ \midrule
+LogReg (No Weight) & 0.6423 & 0.3932 & 0.6039 & 0.4831 \\
+\textbf{LogReg (Balanced, C=2.0)} & 0.6250 & \textbf{0.4797} & \textbf{0.6337} & 0.4601 \\
+LinearSVC (Balanced, C=0.1) & \textbf{0.6447} & 0.4702 & 0.6336 & \textbf{0.4513} \\
+MLP (Neural Net) & 0.6400 & 0.3599 & 0.6025 & 0.4686 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Ablation study on best model (\texttt{LogReg Balanced}).}
+\label{tab:ablation}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Feature Set} & \textbf{Acc.} & \textbf{Macro-F1} & \textbf{W-F1} & \textbf{MAE} \\ \midrule
+Structured Only & 0.2773 & 0.1980 & 0.3186 & 1.4725 \\
+Text Only (TF-IDF) & 0.6182 & 0.4655 & 0.6275 & 0.4675 \\
+\textbf{Combined (Both)} & \textbf{0.6250} & \textbf{0.4797} & \textbf{0.6337} & \textbf{0.4601} \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\linewidth]{confusion_matrix_5class.png}
+\caption{5$\times$5 confusion matrix for Balanced LogReg ($C=2.0$).}
+\label{fig:cm5}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.88\linewidth]{ablation_comparison.png}
+\caption{Ablation Macro-F1: Structured vs. Text vs. Combined.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Class Weighting \& Adjacent Rating Confusion:} Unweighted LogReg favors 5-star predictions (Macro-F1 0.3932), whereas \texttt{class\_weight="balanced"} lifts Macro-F1 to 0.4797 (per-class recall: 0.3821, 0.3405, 0.4575, 0.4735, 0.7730 for ratings 1--5). Figure~\ref{fig:cm5} shows errors concentrate on adjacent ratings: 349 true 5-stars are predicted as 4, 238 true 4-stars as 5, and 101 true 2-stars as 3, while extreme errors (1 vs. 5) are rare. This reflects \textit{label ambiguity} rather than modelling failure, as different buyers assign 4 or 5 stars to nearly identical praise.
+
+\textbf{Do Structured Features Help Beyond Text?} As shown in Table~\ref{tab:ablation}, structured metadata alone performs poorly (Macro-F1 0.1980), while text carries most signal (0.4655). Combining both improves Macro-F1 to 0.4797 (+0.0142) and lowers MAE to 0.4601, as review length and feedback counts correlate with detailed critical reviews.
+
+\textbf{3-Class Re-Framing \& Business Value:} Grouping into Negative (1--2), Neutral (3), and Positive (4--5) increases Accuracy from 62.50\% to \textbf{81.10\%} and Macro-F1 from 0.4797 to \textbf{0.6296} (Positive F1 = 0.9243). This is far more actionable for e-commerce teams triaging unhappy customers than fine-grained 4- vs. 5-star separation.
+
+\textbf{Error Analysis (3 Misclassified Reviews):} (1) \textit{True 2, Pred 4:} ``...great style and beautiful light fabric, but you can see right thru it'' — bag-of-words TF-IDF misses the contrast after ``but''. (2) \textit{True 1, Pred 3:} ``I loved these pants... so happy... but seams ripped open!'' — mixed temporal sentiment averages out to Neutral. (3) \textit{True 4, Pred 5:} ``love this dress! The large is perfect... material is soft'' — enthusiastic text rated 4 stars due to subjective grading.
+
+\section{Conclusion}
+Balanced Multinomial Logistic Regression ($C=2.0$) outperformed unweighted baselines and MLP on 5-star Macro-F1 (0.4797), while combining text with structured metadata beat either modality alone. Re-framing into 3 sentiment classes boosted accuracy to 81.10\%, offering greater business utility. Future work could fine-tune a pretrained transformer (e.g., DistilBERT) to capture negation and contrast clauses.
+
+\section*{AI Use Disclosure}
+I used Google Antigravity (AI Coding Assistant) for explaining NLP/TF-IDF concepts, writing boilerplate Scikit-Learn \texttt{ColumnTransformer} and plotting code, and formatting this LaTeX report. All notebook cells were executed by me, and all metrics, confusion matrices, and error examples were directly verified from my outputs.
+
+\begin{thebibliography}{9}
+\bibitem{clothing} N. Brooks, ``Women's E-Commerce Clothing Reviews,'' Kaggle, 2018. \url{https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews}
+\bibitem{sklearn} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
